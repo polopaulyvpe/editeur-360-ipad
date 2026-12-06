@@ -7437,11 +7437,17 @@ function sac53Branche(box){
 /*  est transparent autour laisse passer le toucher vers ce qui est    */
 /*  derri\xE8re.                                                          */
 var A53 = { masques: {}, enCours: {}, faits: typeof WeakSet !== 'undefined' ? new WeakSet() : null };
-const A53_SEL = '.mq-fo, img.mo-pnj, button[data-action], .hud-btn, .hud-img, .montrer-points, .m42-hud button, .a51-boucle';
+const A53_SEL = '.mq-fo, .mq-carte, .mq-pose, img.mo-pnj, button[data-action], .hud-btn, .hud-img, .montrer-points, .m42-hud button, .a51-boucle';
 function a53Url(bg){ const m = /url[(]["']?([^"')]+)["']?[)]/.exec(bg || ''); return m ? m[1] : ''; }
 /*  L'image qui habille l'\xE9l\xE9ment : lui-m\xEAme, une image qui le couvre, ou son fond. */
 function a53Image(el){
   if(el.tagName === 'IMG') return el.currentSrc || el.src ? { src: el.currentSrc || el.src, fit: getComputedStyle(el).objectFit, r: el.getBoundingClientRect() } : null;
+  // boutique en grille ou plac\xE9e \xE0 la main : seul le PNG de l'objet compte (pas la carte, ni le nom, ni le prix)
+  if(el.matches && el.matches('.mq-carte, .mq-pose')){
+    const pi = el.querySelector('img');
+    if(!pi || !(pi.currentSrc || pi.src)) return null;
+    return { src: pi.currentSrc || pi.src, fit: getComputedStyle(pi).objectFit, r: pi.getBoundingClientRect() };
+  }
   const r = el.getBoundingClientRect();
   if(r.width < 4 || r.height < 4) return null;
   const imgs = el.querySelectorAll('img');
@@ -13481,6 +13487,8 @@ function mFondDessine(b, v, el){
     objets.forEach(function(q){
       const dx = Math.abs(px - q.px), dy = Math.abs(py - q.py), m = q.pt / 2;
       if(dx > m || dy > m) return;
+      // le carr\xE9 de l'image ne suffit pas : il faut toucher la silhouette du PNG (lot 53)
+      try{ const info = a53Image(q.c); if(info && a53Touche(info, e.clientX, e.clientY) === false) return; }catch(x){}
       const n = dx * dx + dy * dy;
       if(n < dist){ dist = n; meilleur = q; }
     });
@@ -13518,6 +13526,7 @@ function mFondDessine(b, v, el){
   zone.addEventListener('pointerleave', function(e){ if(e.pointerType === 'mouse') plusTard(); });
   objets.forEach(function(q){ q.c.addEventListener('click', function(){ choisir(q.i); }); });
   if(v.fsel != null && !objets.some(function(q){ return q.i === v.fsel; })) v.fsel = null;
+  try{ objets.forEach(function(q){ if(q.o.image) a53Masque(q.o.image); }); }catch(x){}
   place();
   marque();
   remplis();
